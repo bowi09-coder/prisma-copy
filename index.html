@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prisma Copy</title>
+  <meta name="description" content="Escreva o projeto e receba a copy completa, o passo a passo e a instrução pronta para o Claude Code.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="lado">
+      <a class="marca" href="./" aria-label="Prisma Copy, início">
+        <img src="assets/logo.svg" alt="" width="32" height="32">
+        <span>Prisma <span class="marca-produto">Copy</span></span>
+      </a>
+
+      <div class="lado-texto">
+        <h2>Do projeto à <span class="texto-espectro">copy pronta.</span></h2>
+        <p class="lado-sub">Diga o que você quer vender e para quem. A IA escolhe os melhores livros de copy da biblioteca, escreve tudo em português do Brasil e entrega o passo a passo do que fazer com a copy.</p>
+
+        <ul class="beneficios">
+          <li>
+            <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2Zm0 0A2 2 0 0 0 6 22h12v-4"/></svg></span>
+            Baseada em 19 livros clássicos de copy
+          </li>
+          <li>
+            <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-11a7 7 0 0 1 14 0c0 6.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+            Feita para o público brasileiro: Pix, parcelamento, WhatsApp
+          </li>
+          <li>
+            <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18-6-6 6-6M15 6l6 6-6 6"/></svg></span>
+            Instrução pronta para colar no Claude Code
+          </li>
+          <li>
+            <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3v5h5M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/></svg></span>
+            Baixe em PDF, texto ou abra no Google Docs
+          </li>
+        </ul>
+      </div>
+
+      <section class="historico" id="historico" hidden>
+        <h3>Últimas copies</h3>
+        <ul id="lista-historico"></ul>
+      </section>
+    </aside>
+
+    <main class="principal">
+      <!-- 1. Pedido -->
+      <section class="tela" id="tela-pedido" aria-labelledby="titulo-pedido">
+        <div class="cartao">
+          <h1 id="titulo-pedido">Nova copy</h1>
+          <p class="sub">Leva de 2 a 4 minutos. Pode deixar a aba aberta e fazer outra coisa.</p>
+
+          <form id="form" novalidate>
+            <fieldset class="campo">
+              <legend>O que você vai criar</legend>
+              <div class="chips" id="chips">
+                <label class="chip"><input type="radio" name="tipo" value="Landing page em HTML" checked><span>Landing page</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Página de vendas longa"><span>Página de vendas</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Anúncios (Meta e Google)"><span>Anúncios</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Sequência de e-mails"><span>E-mails</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Roteiro de VSL"><span>Roteiro de VSL</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Posts e carrosséis para Instagram"><span>Instagram</span></label>
+                <label class="chip"><input type="radio" name="tipo" value="Mensagens de venda para WhatsApp"><span>WhatsApp</span></label>
+                <label class="chip"><input type="radio" name="tipo" value=""><span>Outro</span></label>
+              </div>
+            </fieldset>
+
+            <div class="campo">
+              <label for="projeto">Projeto</label>
+              <textarea id="projeto" name="projeto" rows="5" maxlength="4000" required
+                placeholder="Ex.: Landing page para vender o meu serviço de automação com IA para clínicas. Plano de R$ 497 por mês, implantação em 7 dias, atendimento pelo WhatsApp."></textarea>
+              <p class="dica">Quanto mais detalhe (produto, preço, diferencial, prova), melhor a copy.</p>
+            </div>
+
+            <div class="campo">
+              <label for="publico">Público <span class="opcional">(opcional)</span></label>
+              <textarea id="publico" name="publico" rows="3" maxlength="1500"
+                placeholder="Ex.: donos de clínicas pequenas, 30 a 55 anos, que perdem paciente por demorar a responder no WhatsApp"></textarea>
+            </div>
+
+            <p class="erro" id="erro-form" role="alert" hidden></p>
+
+            <button class="botao-principal" type="submit" id="enviar">Gerar copy</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 2. Gerando -->
+      <section class="tela" id="tela-gerando" hidden aria-live="polite">
+        <div class="cartao gerando">
+          <div class="prisma-anim" aria-hidden="true"><span></span></div>
+          <h1>Escrevendo sua copy</h1>
+          <p class="sub" id="gerando-projeto"></p>
+          <ol class="etapas" id="etapas">
+            <li data-ate="20">Lendo o pedido e o catálogo de livros</li>
+            <li data-ate="45">Escolhendo os livros certos para o projeto</li>
+            <li data-ate="170">Escrevendo a copy</li>
+            <li data-ate="9999">Revisando e montando o Google Doc</li>
+          </ol>
+          <p class="relogio"><span id="relogio">0:00</span> decorridos</p>
+          <button class="botao-secundario" type="button" id="cancelar">Parar de esperar</button>
+        </div>
+      </section>
+
+      <!-- 3. Resultado -->
+      <section class="tela" id="tela-resultado" hidden>
+        <header class="resultado-topo">
+          <div>
+            <p class="rotulo">Copy pronta</p>
+            <h1 id="resultado-titulo"></h1>
+          </div>
+          <div class="acoes">
+            <a class="botao-secundario" id="abrir-doc" href="#" target="_blank" rel="noopener noreferrer">Abrir no Google Docs</a>
+            <button class="botao-secundario" type="button" id="baixar-pdf">Baixar PDF</button>
+            <button class="botao-secundario" type="button" id="baixar-md">Baixar texto (.md)</button>
+            <button class="botao-principal compacto" type="button" id="nova">Nova copy</button>
+          </div>
+        </header>
+
+        <div class="avisos" id="avisos" hidden></div>
+
+        <div class="abas" role="tablist" aria-label="Partes do resultado">
+          <button role="tab" id="aba-passos" aria-controls="painel-passos" aria-selected="true">Passo a passo</button>
+          <button role="tab" id="aba-copy" aria-controls="painel-copy" aria-selected="false" tabindex="-1">Copy</button>
+          <button role="tab" id="aba-claude" aria-controls="painel-claude" aria-selected="false" tabindex="-1">Para o Claude Code</button>
+        </div>
+
+        <div class="cartao painel" role="tabpanel" id="painel-passos" aria-labelledby="aba-passos">
+          <div class="painel-topo">
+            <p>O que fazer com essa copy, nesta ordem.</p>
+          </div>
+          <div class="texto" id="texto-passos"></div>
+          <div class="livros" id="livros"></div>
+        </div>
+
+        <div class="cartao painel" role="tabpanel" id="painel-copy" aria-labelledby="aba-copy" hidden>
+          <div class="painel-topo">
+            <p>A copy completa, pronta para usar.</p>
+            <button class="botao-copiar" type="button" data-copiar="copy">Copiar copy</button>
+          </div>
+          <div class="texto" id="texto-copy"></div>
+        </div>
+
+        <div class="cartao painel" role="tabpanel" id="painel-claude" aria-labelledby="aba-claude" hidden>
+          <div class="painel-topo">
+            <p>Abra o Claude Code na pasta do seu projeto, cole isto e envie.</p>
+            <button class="botao-copiar" type="button" data-copiar="instrucao">Copiar instrução</button>
+          </div>
+          <pre class="codigo" id="texto-claude"></pre>
+        </div>
+      </section>
+
+      <!-- 4. Erro -->
+      <section class="tela" id="tela-erro" hidden>
+        <div class="cartao">
+          <h1>Não deu certo</h1>
+          <p class="erro" id="erro-texto" role="alert"></p>
+          <button class="botao-principal" type="button" id="tentar">Tentar de novo</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Só aparece na impressão (Baixar PDF) -->
+  <article class="impressao" id="impressao" aria-hidden="true"></article>
+
+  <script src="config.js"></script>
+  <script src="md.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
