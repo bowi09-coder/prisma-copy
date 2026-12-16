@@ -249,9 +249,10 @@
     const r = resultado;
     const alvo = $('impressao');
     alvo.innerHTML =
-      '<h1>' + P.escapar(r.projeto || 'Copy') + '</h1>' +
+      '<h1>' + P.escapar(P.tituloCurto(r.projeto)) + '</h1>' +
       '<p class="meta">Prisma Copy · ' + P.escapar(new Date().toLocaleDateString('pt-BR')) +
-      (r.doc ? ' · ' + P.escapar(r.doc) : '') + '</p>' +
+      (/^https:\/\//.test(r.doc || '') ? ' · <a href="' + P.escapar(r.doc) + '">Abrir no Google Docs</a>' : '') + '</p>' +
+      '<p class="pedido"><strong>Pedido:</strong> ' + P.escapar(r.projeto || '') + '</p>' +
       '<h2>Passo a passo</h2>' + P.markdownParaHtml(r.passos || '') +
       '<div class="quebra"></div>' + P.markdownParaHtml(r.copy || '');
     const tituloAntes = document.title;

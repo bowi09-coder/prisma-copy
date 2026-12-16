@@ -116,6 +116,17 @@
     return base + '.' + extensao;
   }
 
+  // Título curto para o PDF: a primeira frase do pedido, no máximo ~90 caracteres, cortando em palavra.
+  function tituloCurto(projeto, max) {
+    const limite = max || 90;
+    const texto = String(projeto || '').replace(/\s+/g, ' ').trim();
+    if (!texto) return 'Copy';
+    const frase = (texto.match(/^.+?[.!?](?=\s|$)/) || [texto])[0];
+    if (frase.length <= limite) return frase.replace(/[.]$/, '');
+    const corte = frase.slice(0, limite + 1).replace(/\s+\S*$/, '');
+    return (corte || frase.slice(0, limite)).replace(/[\s,;:.-]+$/, '') + '…';
+  }
+
   function tempoDecorrido(ms) {
     const s = Math.max(0, Math.floor(ms / 1000));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -133,7 +144,7 @@
     return e;
   }
 
-  const api = { mensagemDeErro, escapar, markdownParaHtml, corpoDoPedido, validaPedido, nomeDeArquivo, tempoDecorrido };
+  const api = { tituloCurto, mensagemDeErro, escapar, markdownParaHtml, corpoDoPedido, validaPedido, nomeDeArquivo, tempoDecorrido };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PrismaCopy = api;
 })(typeof window !== 'undefined' ? window : globalThis);

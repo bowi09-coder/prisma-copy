@@ -40,6 +40,16 @@ test('_itálico_ vira <em>, mas nome_de_arquivo fica intacto', () => {
   assert.equal(P.markdownParaHtml('Texto (_nota_) e config_do_site.js'), '<p>Texto (<em>nota</em>) e config_do_site.js</p>');
 });
 
+test('tituloCurto usa a primeira frase e corta pedido longo em palavra', () => {
+  assert.equal(P.tituloCurto('Landing page para clínica. Plano de R$ 497.'), 'Landing page para clínica');
+  const longo = P.tituloCurto('Landing page em HTML: Serviço de automação de atendimento com IA para clínicas odontológicas e consultórios');
+  assert.ok(longo.length <= 91, longo);
+  assert.ok(longo.endsWith('…'), longo);
+  assert.ok(!/\s…$/.test(longo), longo);
+  assert.equal(P.tituloCurto('R$ 497.90 por mês'), 'R$ 497.90 por mês');
+  assert.equal(P.tituloCurto(''), 'Copy');
+});
+
 test('corpo do pedido vai como formulário com os três campos', () => {
   const corpo = P.corpoDoPedido({ tipo: 'Landing page', projeto: '  Vender IA & automação  ', publico: '' });
   const p = new URLSearchParams(corpo);
