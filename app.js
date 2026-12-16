@@ -10,7 +10,7 @@
   const MAX_RESULTADOS_SALVOS = 6;
 
   const $ = (id) => document.getElementById(id);
-  const telas = ['tela-pedido', 'tela-gerando', 'tela-resultado', 'tela-erro'];
+  const telas = ['tela-fechado', 'tela-pedido', 'tela-gerando', 'tela-resultado', 'tela-erro'];
 
   let consulta = null;   // timer do polling
   let relogio = null;    // timer do relógio
@@ -317,6 +317,12 @@
   $('projeto').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('form').requestSubmit();
   });
+
+  // Site fechado: só mostra o aviso. A trava de verdade está no n8n (nó "Valida o pedido").
+  if (CFG.fechado) {
+    mostra('tela-fechado');
+    return;
+  }
 
   desenhaHistorico();
   const jobNaUrl = decodeURIComponent(location.hash.slice(1));
