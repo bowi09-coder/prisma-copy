@@ -35,6 +35,11 @@ test('itálico não engole negrito', () => {
   assert.equal(P.markdownParaHtml('*leve* e **forte**'), '<p><em>leve</em> e <strong>forte</strong></p>');
 });
 
+test('_itálico_ vira <em>, mas nome_de_arquivo fica intacto', () => {
+  assert.equal(P.markdownParaHtml('_Imagem: foto da recepção_'), '<p><em>Imagem: foto da recepção</em></p>');
+  assert.equal(P.markdownParaHtml('Texto (_nota_) e config_do_site.js'), '<p>Texto (<em>nota</em>) e config_do_site.js</p>');
+});
+
 test('corpo do pedido vai como formulário com os três campos', () => {
   const corpo = P.corpoDoPedido({ tipo: 'Landing page', projeto: '  Vender IA & automação  ', publico: '' });
   const p = new URLSearchParams(corpo);
