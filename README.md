@@ -39,7 +39,9 @@ Para trocar a `N8N_KEY`: gere outra, coloque no Vercel e troque o sha256 nos nó
 
 ## Configurar o Supabase (projeto `wvokfdqhxqpchopnszft`)
 
-Em **Authentication > Emails > Templates**, cole o HTML de [`supabase/email-codigo.html`](supabase/email-codigo.html) nos modelos **Magic Link** e **Confirm signup**. Sem isso o Supabase manda um link em vez do código.
+Em **Authentication > Emails > Templates**, cole assunto e HTML de cada modelo seguindo [`supabase/emails/prisma-copy/README.md`](supabase/emails/prisma-copy/README.md). Todos estão na identidade do Prisma. **Magic Link** e **Confirm signup** são obrigatórios: sem eles o Supabase manda um link em vez do código.
+
+Os modelos são gerados por [`supabase/gerar-emails.js`](supabase/gerar-emails.js) (também para o Social Prisma, em `supabase/emails/social-prisma/`). Para mudar texto ou visual, edite o script e rode `node supabase/gerar-emails.js`. Abra `previa.html` de cada pasta para ver todos os e-mails.
 
 O envio de e-mail embutido do Supabase tem limite baixo por hora. Para mais de uns poucos logins por hora, configure um SMTP próprio em **Authentication > Emails > SMTP Settings**.
 
@@ -58,6 +60,7 @@ npm test
 ```
 
 - `tests/md.test.js`: markdown (com proteção contra HTML injetado), validação, nome de arquivo, título do PDF, relógio.
+- `tests/emails.test.js`: cada modelo de e-mail tem as variáveis certas do Supabase (código no login), sem `<style>` nem SVG.
 - `tests/api.test.js`: lista de e-mails, `/api/entrar`, `/api/gerar` e `/api/status` com Supabase e n8n simulados (sem login, fora da lista, sem `N8N_KEY`, e-mail vindo do token e não do corpo).
 
 ## Endereço antigo

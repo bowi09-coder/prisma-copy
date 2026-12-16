@@ -1,3 +1,4 @@
 tests/
 dev-server.js
 .env*
+supabase/

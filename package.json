@@ -3,7 +3,7 @@
   "private": true,
   "description": "Painel do Prisma Copy: manda o projeto para a automação do n8n e mostra a copy, o passo a passo e a instrução para o Claude Code.",
   "scripts": {
-    "test": "node --test tests/md.test.js tests/api.test.js",
+    "test": "node --test tests/md.test.js tests/api.test.js tests/emails.test.js",
     "start": "node dev-server.js"
   }
 }
