@@ -7,25 +7,41 @@ Painel web do ecossistema Prisma. Você escreve o projeto (o que vai criar, o qu
 - a **instrução pronta para colar no Claude Code**, já com a copy dentro;
 - downloads em **PDF** e **texto (.md)**, e o link do **Google Doc**.
 
-Quem escreve é a automação `[COPY] CopyWriter Agent` no n8n. O site só envia o pedido e mostra o resultado.
+Quem escreve é a automação `[COPY] CopyWriter Agent` no n8n. O site faz o login, envia o pedido e mostra o resultado.
 
-## Como funciona
+## Acesso
+
+Só entra quem está na lista **`ALLOWED_EMAILS`** do Vercel.
+
+1. A pessoa digita o e-mail. A função `/api/entrar` confere a lista e só então pede ao Supabase um **código de 6 dígitos** por e-mail.
+2. Ela digita o código no site e o Supabase abre a sessão.
+3. Cada pedido vai para `/api/gerar` e `/api/status` com o token da sessão. A função confere o token no Supabase e o e-mail na lista de novo (quem sair da lista perde o acesso na hora) e repassa ao n8n com a chave secreta `N8N_KEY` e o e-mail.
+4. O n8n recusa qualquer chamada sem a chave certa (guarda só o sha256 dela, nós "Confere a chave" e "Busca o pedido"), grava o e-mail no pedido e só mostra o resultado para o mesmo e-mail. Limite de 10 copies por hora por e-mail.
 
 ```
-Site ──POST /webhook/copy-agent/gerar──▶ n8n: limite por hora → registra o job → responde {job}
-                                           │
-                                           ▼  (continua sozinho, 2 a 4 min)
-                         IA escolhe os livros → Sonnet escreve → Google Doc → instrução
-                                           │
-                                           ▼
-                             salva o resultado na tabela copy_pedidos
-Site ──GET /webhook/copy-agent/status?job=…  (a cada 5 s) ──▶ { status, resultado }
+Navegador ──/api/entrar──▶ Vercel: e-mail na lista? ──▶ Supabase manda o código
+Navegador ──Supabase verifyOtp──▶ sessão
+Navegador ──/api/gerar  (token)──▶ Vercel: token + lista ──(N8N_KEY + e-mail)──▶ n8n /copy-agent/gerar
+Navegador ──/api/status (token)──▶ Vercel: token + lista ──(N8N_KEY + e-mail)──▶ n8n /copy-agent/status
 ```
 
-- O site é HTML, CSS e JavaScript puros, sem build. Fonte Geist, mesmas cores e botões do Prisma Track.
-- Os endereços do n8n ficam em [`config.js`](config.js).
-- O site guarda as últimas copies no navegador (localStorage). Cada copy tem um link próprio (`…/#<job>`).
-- **Ainda sem login.** Qualquer pessoa com o link pode pedir uma copy. Para proteger o saldo do OpenRouter, o n8n aceita no máximo **6 pedidos por hora** (nó "Valida o pedido", constante `LIMITE_POR_HORA`).
+O formulário interno do n8n (nó "Pedido do projeto", com login do próprio n8n) continua mandando a copy pelo WhatsApp.
+
+## Configurar o Vercel
+
+1. Em vercel.com, **Add New > Project** e importe o repositório `prisma-copy`. Framework **Other**, sem comando de build.
+2. Em **Settings > Environment Variables**, crie para **Production** (e Preview, se for usar):
+   - `ALLOWED_EMAILS`: e-mails autorizados, separados por vírgula.
+   - `N8N_KEY`: o valor que está no arquivo `.env.local` (fica só no seu computador, nunca no git).
+3. Faça um **Redeploy** depois de mudar qualquer variável.
+
+Para trocar a `N8N_KEY`: gere outra, coloque no Vercel e troque o sha256 nos nós "Confere a chave" e "Busca o pedido" do n8n.
+
+## Configurar o Supabase (projeto `wvokfdqhxqpchopnszft`)
+
+Em **Authentication > Emails > Templates**, cole o HTML de [`supabase/email-codigo.html`](supabase/email-codigo.html) nos modelos **Magic Link** e **Confirm signup**. Sem isso o Supabase manda um link em vez do código.
+
+O envio de e-mail embutido do Supabase tem limite baixo por hora. Para mais de uns poucos logins por hora, configure um SMTP próprio em **Authentication > Emails > SMTP Settings**.
 
 ## Rodar no seu computador
 
@@ -33,7 +49,7 @@ Site ──GET /webhook/copy-agent/status?job=…  (a cada 5 s) ──▶ { stat
 npm start
 ```
 
-Depois abra http://127.0.0.1:5178. Precisa do Python instalado. O site fala direto com o n8n de produção.
+Abre em http://localhost:5178, com as funções `/api` rodando igual ao Vercel. Lê `ALLOWED_EMAILS` e `N8N_KEY` do `.env.local`.
 
 ## Testes
 
@@ -41,16 +57,9 @@ Depois abra http://127.0.0.1:5178. Precisa do Python instalado. O site fala dire
 npm test
 ```
 
-Testam as partes sem tela: conversão de markdown (incluindo proteção contra HTML injetado), corpo do pedido, validação, nome de arquivo e relógio.
+- `tests/md.test.js`: markdown (com proteção contra HTML injetado), validação, nome de arquivo, título do PDF, relógio.
+- `tests/api.test.js`: lista de e-mails, `/api/entrar`, `/api/gerar` e `/api/status` com Supabase e n8n simulados (sem login, fora da lista, sem `N8N_KEY`, e-mail vindo do token e não do corpo).
 
-## Publicar
+## Endereço antigo
 
-O site é estático. Qualquer hospedagem de arquivos serve:
-
-- **GitHub Pages** (configurado neste repositório): todo push na `main` publica sozinho.
-- **Vercel**: importe o repositório, framework "Other", sem comando de build.
-
-## Próximos passos planejados
-
-- Login só para e-mails confirmados (Supabase Auth), com o webhook conferindo o token.
-- Histórico das copies no banco, em vez de só no navegador.
+No GitHub Pages (`*.github.io`) o site mostra só "Acesso restrito": lá não existem as funções `/api`.

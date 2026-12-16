@@ -50,14 +50,6 @@ test('tituloCurto usa a primeira frase e corta pedido longo em palavra', () => {
   assert.equal(P.tituloCurto(''), 'Copy');
 });
 
-test('corpo do pedido vai como formulário com os três campos', () => {
-  const corpo = P.corpoDoPedido({ tipo: 'Landing page', projeto: '  Vender IA & automação  ', publico: '' });
-  const p = new URLSearchParams(corpo);
-  assert.equal(p.get('tipo'), 'Landing page');
-  assert.equal(p.get('projeto'), 'Vender IA & automação');
-  assert.equal(p.get('publico'), '');
-});
-
 test('validação de tamanho', () => {
   assert.notEqual(P.validaPedido({ projeto: 'curto' }), '');
   assert.equal(P.validaPedido({ projeto: 'Landing page de IA para clínicas' }), '');

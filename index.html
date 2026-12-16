@@ -48,6 +48,11 @@
         <h3>Últimas copies</h3>
         <ul id="lista-historico"></ul>
       </section>
+
+      <div class="conta" id="conta" hidden>
+        <span id="conta-email"></span>
+        <button class="link-texto" type="button" id="sair">Sair</button>
+      </div>
     </aside>
 
     <main class="principal">
@@ -55,7 +60,38 @@
       <section class="tela" id="tela-fechado" hidden aria-labelledby="titulo-fechado">
         <div class="cartao">
           <h1 id="titulo-fechado">Acesso restrito</h1>
-          <p class="sub">O Prisma Copy está fechado por enquanto. Em breve a entrada será por e-mail, só para contas autorizadas.</p>
+          <p class="sub">Este endereço foi desativado. O Prisma Copy agora tem login por e-mail, só para contas autorizadas, no endereço novo.</p>
+        </div>
+      </section>
+
+      <!-- 0b. Login por código de 6 dígitos (Supabase) -->
+      <section class="tela" id="tela-login" hidden aria-labelledby="titulo-login">
+        <div class="cartao login">
+          <form id="form-email" novalidate>
+            <h1 id="titulo-login">Entrar</h1>
+            <p class="sub">Digite o seu e-mail. Mandamos um código de 6 dígitos para você entrar.</p>
+            <div class="campo">
+              <label for="email">E-mail</label>
+              <input class="entrada" id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="voce@empresa.com.br">
+            </div>
+            <p class="erro" id="erro-email" role="alert" hidden></p>
+            <button class="botao-principal" type="submit" id="pedir-codigo">Receber código</button>
+          </form>
+
+          <form id="form-codigo" novalidate hidden>
+            <h1>Digite o código</h1>
+            <p class="sub">Enviamos um código para <strong id="email-enviado"></strong>. Pode levar um minuto e às vezes cai no spam.</p>
+            <div class="campo">
+              <label for="codigo">Código</label>
+              <input class="entrada entrada-codigo" id="codigo" name="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" required placeholder="000000">
+            </div>
+            <p class="erro" id="erro-codigo" role="alert" hidden></p>
+            <button class="botao-principal" type="submit" id="confirmar-codigo">Entrar</button>
+            <div class="login-rodape">
+              <button class="link-texto" type="button" id="trocar-email">Usar outro e-mail</button>
+              <button class="link-texto" type="button" id="reenviar">Mandar de novo</button>
+            </div>
+          </form>
         </div>
       </section>
 
@@ -179,6 +215,7 @@
   <!-- Só aparece na impressão (Baixar PDF) -->
   <article class="impressao" id="impressao" aria-hidden="true"></article>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="md.js"></script>
   <script src="app.js"></script>

@@ -1,4 +1,4 @@
-// Painel do Prisma Copy: manda o pedido para o n8n, acompanha o andamento e mostra o resultado.
+// Painel do Prisma Copy: login por código (Supabase), manda o pedido pela API do Vercel, acompanha e mostra o resultado.
 (function () {
   'use strict';
 
@@ -10,12 +10,34 @@
   const MAX_RESULTADOS_SALVOS = 6;
 
   const $ = (id) => document.getElementById(id);
-  const telas = ['tela-fechado', 'tela-pedido', 'tela-gerando', 'tela-resultado', 'tela-erro'];
+  const telas = ['tela-fechado', 'tela-login', 'tela-pedido', 'tela-gerando', 'tela-resultado', 'tela-erro'];
 
   let consulta = null;   // timer do polling
   let relogio = null;    // timer do relógio
   let atual = null;      // { job, projeto, inicio }
   let resultado = null;  // último resultado mostrado
+  let usuario = '';      // e-mail de quem está logado
+  const sb = CFG.fechado ? null : window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  });
+
+  // Chama a API do Vercel com o token da sessão. Sessão vencida ou e-mail sem acesso volta para o login.
+  class SemSessao extends Error {}
+  async function api(caminho, opcoes) {
+    const { data } = await sb.auth.getSession();
+    const token = data && data.session && data.session.access_token;
+    if (!token) { saiDaConta('Entre de novo para continuar.'); throw new SemSessao(); }
+    const o = Object.assign({ cache: 'no-store' }, opcoes || {});
+    o.headers = Object.assign({ Authorization: 'Bearer ' + token }, o.headers || {});
+    const resp = await fetch(caminho, o);
+    let dados = {};
+    try { dados = await resp.json(); } catch (e) { /* resposta vazia */ }
+    if ((resp.status === 401 || resp.status === 403) && dados.sessao === false) {
+      saiDaConta(dados.erro);
+      throw new SemSessao();
+    }
+    return { resp, dados };
+  }
 
   function mostra(tela) {
     telas.forEach((t) => { $(t).hidden = t !== tela; });
@@ -24,10 +46,10 @@
 
   // ---------- histórico local (fica só neste navegador) ----------
   function leHistorico() {
-    try { return JSON.parse(localStorage.getItem(CHAVE_HISTORICO)) || []; } catch (e) { return []; }
+    try { return JSON.parse(localStorage.getItem(CHAVE_HISTORICO + ':' + usuario)) || []; } catch (e) { return []; }
   }
   function salvaHistorico(lista) {
-    try { localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(lista.slice(0, MAX_HISTORICO))); } catch (e) { /* cheio ou bloqueado */ }
+    try { localStorage.setItem(CHAVE_HISTORICO + ':' + usuario, JSON.stringify(lista.slice(0, MAX_HISTORICO))); } catch (e) { /* cheio ou bloqueado */ }
     desenhaHistorico();
   }
   function atualizaNoHistorico(job, dados) {
@@ -49,7 +71,7 @@
     try { return JSON.parse(localStorage.getItem(CHAVE_RESULTADO + job)); } catch (e) { return null; }
   }
   function desenhaHistorico() {
-    const lista = leHistorico();
+    const lista = usuario ? leHistorico() : [];
     $('historico').hidden = lista.length === 0;
     const ul = $('lista-historico');
     ul.textContent = '';
@@ -94,13 +116,11 @@
     botao.disabled = true;
     botao.textContent = 'Enviando...';
     try {
-      const resp = await fetch(CFG.gerar, {
+      const { resp, dados } = await api(CFG.gerar, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: P.corpoDoPedido(campos)
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(campos)
       });
-      let dados = {};
-      try { dados = await resp.json(); } catch (e) { /* resposta vazia */ }
       if (!resp.ok || !dados.ok || !dados.job) {
         throw new Error(dados.erro || (resp.status === 404
           ? 'A automação está desligada no n8n. Publique o fluxo [COPY] CopyWriter Agent.'
@@ -110,6 +130,7 @@
       atualizaNoHistorico(dados.job, { projeto, status: 'gerando', quando: Date.now() });
       acompanha(dados.job, projeto, Date.now());
     } catch (e) {
+      if (e instanceof SemSessao) return;
       erro.textContent = e.message && e.message !== 'Failed to fetch'
         ? e.message
         : 'Não consegui falar com a automação. Confira a internet e tente de novo.';
@@ -155,8 +176,7 @@
         return falha('Passou de 15 minutos sem resposta. Veja a execução no n8n.', job);
       }
       try {
-        const resp = await fetch(CFG.status + '?job=' + encodeURIComponent(job), { cache: 'no-store' });
-        const dados = await resp.json();
+        const { dados } = await api(CFG.status + '?job=' + encodeURIComponent(job));
         if (!atual || atual.job !== job) return;
         if (dados.projeto && projeto === 'Copy') {
           projeto = dados.projeto;
@@ -176,7 +196,10 @@
           salvaHistorico(leHistorico().filter((h) => h.job !== job));
           return falha('Esse pedido não existe mais no servidor.', job);
         }
-      } catch (e) { /* falha de rede momentânea: tenta de novo */ }
+      } catch (e) {
+        if (e instanceof SemSessao) return;
+        /* falha de rede momentânea: tenta de novo */
+      }
       consulta = setTimeout(pergunta, CFG.intervaloConsultaMs);
     };
     consulta = setTimeout(pergunta, 1500);
@@ -318,13 +341,142 @@
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('form').requestSubmit();
   });
 
-  // Site fechado: só mostra o aviso. A trava de verdade está no n8n (nó "Valida o pedido").
+  // ---------- login ----------
+  let emailDoLogin = '';
+  let esperaReenvio = 0;
+
+  function mostraLogin(msg) {
+    para();
+    $('form-email').hidden = false;
+    $('form-codigo').hidden = true;
+    const erro = $('erro-email');
+    erro.textContent = msg || '';
+    erro.hidden = !msg;
+    mostra('tela-login');
+    $('email').focus();
+  }
+
+  async function pedeCodigo(email) {
+    const resp = await fetch(CFG.entrar, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    let dados = {};
+    try { dados = await resp.json(); } catch (e) { /* vazio */ }
+    if (!resp.ok || !dados.ok) throw new Error(dados.erro || 'Não consegui enviar o código (' + resp.status + ').');
+    esperaReenvio = Date.now() + 60 * 1000;
+  }
+
+  async function enviaEmail(evento) {
+    evento.preventDefault();
+    const email = $('email').value.trim().toLowerCase();
+    const erro = $('erro-email');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      erro.textContent = 'Digite um e-mail válido.';
+      erro.hidden = false;
+      return;
+    }
+    const botao = $('pedir-codigo');
+    botao.disabled = true;
+    botao.textContent = 'Enviando...';
+    try {
+      await pedeCodigo(email);
+      emailDoLogin = email;
+      erro.hidden = true;
+      $('email-enviado').textContent = email;
+      $('form-email').hidden = true;
+      $('form-codigo').hidden = false;
+      $('erro-codigo').hidden = true;
+      $('codigo').value = '';
+      $('codigo').focus();
+    } catch (e) {
+      erro.textContent = e.message === 'Failed to fetch' ? 'Sem conexão. Tente de novo.' : e.message;
+      erro.hidden = false;
+    } finally {
+      botao.disabled = false;
+      botao.textContent = 'Receber código';
+    }
+  }
+
+  async function enviaCodigo(evento) {
+    evento.preventDefault();
+    const codigo = $('codigo').value.replace(/\D/g, '');
+    const erro = $('erro-codigo');
+    if (codigo.length < 6) {
+      erro.textContent = 'O código tem 6 dígitos.';
+      erro.hidden = false;
+      return;
+    }
+    const botao = $('confirmar-codigo');
+    botao.disabled = true;
+    botao.textContent = 'Conferindo...';
+    try {
+      const { data, error } = await sb.auth.verifyOtp({ email: emailDoLogin, token: codigo, type: 'email' });
+      if (error || !data.session) throw new Error('Código errado ou vencido. Confira ou peça outro.');
+      entra(data.session.user.email);
+    } catch (e) {
+      erro.textContent = e.message;
+      erro.hidden = false;
+    } finally {
+      botao.disabled = false;
+      botao.textContent = 'Entrar';
+    }
+  }
+
+  async function reenvia() {
+    const erro = $('erro-codigo');
+    const falta = Math.ceil((esperaReenvio - Date.now()) / 1000);
+    if (falta > 0) {
+      erro.textContent = 'Espere ' + falta + ' segundos para pedir outro código.';
+      erro.hidden = false;
+      return;
+    }
+    try {
+      await pedeCodigo(emailDoLogin);
+      erro.textContent = 'Mandamos um código novo.';
+      erro.hidden = false;
+    } catch (e) {
+      erro.textContent = e.message;
+      erro.hidden = false;
+    }
+  }
+
+  function entra(email) {
+    usuario = String(email || '').toLowerCase();
+    $('conta-email').textContent = usuario;
+    $('conta').hidden = false;
+    desenhaHistorico();
+    const jobNaUrl = decodeURIComponent(location.hash.slice(1));
+    if (/^[a-z0-9-]{8,80}$/.test(jobNaUrl)) abreJob(jobNaUrl);
+    else novaCopy();
+  }
+
+  function saiDaConta(msg) {
+    if (sb) sb.auth.signOut().catch(() => {});
+    usuario = '';
+    resultado = null;
+    atual = null;
+    $('conta').hidden = true;
+    desenhaHistorico();
+    mostraLogin(msg);
+  }
+
+  // Aberto fora do Vercel (ex.: o endereço antigo no GitHub Pages): só o aviso.
   if (CFG.fechado) {
     mostra('tela-fechado');
     return;
   }
 
-  desenhaHistorico();
-  const jobNaUrl = decodeURIComponent(location.hash.slice(1));
-  if (/^[a-z0-9-]{8,80}$/.test(jobNaUrl)) abreJob(jobNaUrl);
+  $('form-email').addEventListener('submit', enviaEmail);
+  $('form-codigo').addEventListener('submit', enviaCodigo);
+  $('reenviar').addEventListener('click', reenvia);
+  $('trocar-email').addEventListener('click', () => mostraLogin());
+  $('sair').addEventListener('click', () => saiDaConta());
+
+  sb.auth.getSession().then(({ data }) => {
+    const s = data && data.session;
+    if (s && s.user && s.user.email) entra(s.user.email);
+    else mostraLogin();
+  });
 })();

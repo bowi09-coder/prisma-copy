@@ -88,15 +88,6 @@
     return saida.join('\n');
   }
 
-  // Corpo do POST. Formulário simples, não JSON, para o navegador não precisar de preflight de CORS.
-  function corpoDoPedido(campos) {
-    const p = new URLSearchParams();
-    p.set('tipo', String(campos.tipo || '').trim());
-    p.set('projeto', String(campos.projeto || '').trim());
-    p.set('publico', String(campos.publico || '').trim());
-    return p.toString();
-  }
-
   function validaPedido(campos) {
     const projeto = String(campos.projeto || '').trim();
     if (projeto.length < 10) return 'Descreva o projeto com pelo menos 10 caracteres.';
@@ -144,7 +135,7 @@
     return e;
   }
 
-  const api = { tituloCurto, mensagemDeErro, escapar, markdownParaHtml, corpoDoPedido, validaPedido, nomeDeArquivo, tempoDecorrido };
+  const api = { tituloCurto, mensagemDeErro, escapar, markdownParaHtml, validaPedido, nomeDeArquivo, tempoDecorrido };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PrismaCopy = api;
 })(typeof window !== 'undefined' ? window : globalThis);
